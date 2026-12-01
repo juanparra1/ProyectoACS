@@ -1,0 +1,215 @@
+{
+  "info": {
+    "name": "Papeleria ACS - API REST (IS924 UTP)",
+    "_postman_id": "b182e0a2-9214-469b-98df-892418293710",
+    "description": "Colección completa de pruebas en Postman para la API REST de la Tienda de Papelería (Taller 2 + Proyecto Final).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Consultar Catálogo de Productos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/productos",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "productos"]
+        },
+        "description": "Devuelve la lista de productos de papelería con su precio y stock actual en SQLite."
+      }
+    },
+    {
+      "name": "2. Consultar Lápiz Específico (LAP-01)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/productos/LAP-01",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "productos", "LAP-01"]
+        },
+        "description": "Consulta existencias y detalles de un producto específico por código."
+      }
+    },
+    {
+      "name": "3. Reabastecer Inventario (Con API Key)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-API-KEY",
+            "value": "admin123",
+            "description": "Clave administrativa obligatoria"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"LAP-01\",\n  \"cantidad\": 20\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/inventario/reabastecer",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "inventario", "reabastecer"]
+        },
+        "description": "Suma 20 unidades al stock del lápiz en SQLite de forma atómica."
+      }
+    },
+    {
+      "name": "4. Seguridad: Reabastecer SIN Clave (401)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"LAP-01\",\n  \"cantidad\": 20\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/inventario/reabastecer",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "inventario", "reabastecer"]
+        },
+        "description": "Demuestra el mecanismo de seguridad. Responde 401 Unauthorized por falta de X-API-KEY."
+      }
+    },
+    {
+      "name": "5. Comprar Producto vía REST",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"LAP-01\",\n  \"cantidad\": 2,\n  \"cliente_id\": \"Cliente-Postman\"\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/comprar",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "comprar"]
+        },
+        "description": "Compra 2 lápices descontando atómicamente del stock en SQLite."
+      }
+    },
+    {
+      "name": "6. Crear Nuevo Producto (Con API Key)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-API-KEY",
+            "value": "admin123",
+            "description": "Clave administrativa obligatoria"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"RES-01\",\n  \"nombre\": \"Resaltador Amarillo Flúor\",\n  \"precio\": 2500.0,\n  \"stock\": 12\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/productos",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "productos"]
+        },
+        "description": "Inserta un nuevo artículo en la tabla productos de SQLite (requiere X-API-KEY)."
+      }
+    },
+    {
+      "name": "7. Seguridad: Crear Producto SIN Clave (401)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"TEST-01\",\n  \"nombre\": \"Producto No Autorizado\",\n  \"precio\": 1000.0,\n  \"stock\": 5\n}"
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/productos",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "productos"]
+        },
+        "description": "Verifica que POST /api/productos también bloquea peticiones sin X-API-KEY (401)."
+      }
+    },
+    {
+      "name": "8. Consultar Historial de Ventas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/ventas",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "ventas"]
+        },
+        "description": "Lista todas las ventas realizadas tanto por Sockets como por REST."
+      }
+    },
+    {
+      "name": "9. Consultar Auditoría de Sockets (conexiones_log)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/auditoria",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "auditoria"]
+        },
+        "description": "Expone por REST el log de auditoría de conexiones TCP migrado a SQLite."
+      }
+    },
+    {
+      "name": "10. Simular 5 Compras Concurrentes por Sockets",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5050/api/simular-concurrencia",
+          "protocol": "http",
+          "host": ["127", "0", "0", "1"],
+          "port": "5050",
+          "path": ["api", "simular-concurrencia"]
+        },
+        "description": "Dispara 5 clientes TCP simultáneos hacia servidor_hilos.py (puerto 5000). Requiere que servidor_hilos.py esté activo."
+      }
+    }
+  ]
+}

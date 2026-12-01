@@ -1,0 +1,21 @@
+# Bytecode y cachés de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Base de datos SQLite local (se regenera automáticamente desde schema.sql)
+*.db
+*.db-shm
+*.db-wal
+
+# Variables de entorno y archivos del sistema/IDE
+.env
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<!-- [ARCHIVO NUEVO - Nota 4] Frontend web sencillo que consume la API REST y dispara pruebas TCP -->
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Tienda de Papelería ACS</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px auto;
+            max-width: 900px;
+            background-color: #f4f6f8;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #1a365d;
+            margin-bottom: 5px;
+        }
+        p.subtitulo {
+            text-align: center;
+            color: #666;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+        .division {
+            background-color: #ffffff;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+        }
+        h2 {
+            margin-top: 0;
+            color: #2b6cb0;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+            font-size: 1.2rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #e2e8f0;
+        }
+        .form-fila {
+            margin-bottom: 12px;
+        }
+        label {
+            display: inline-block;
+            width: 180px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 6px 10px;
+            font-size: 14px;
+            border: 1px solid #aaa;
+            border-radius: 4px;
+            width: 240px;
+        }
+        button {
+            padding: 8px 16px;
+            background-color: #3182ce;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #2b6cb0;
+        }
+        .btn-verde {
+            background-color: #38a169;
+        }
+        .btn-verde:hover {
+            background-color: #2f855a;
+        }
+        .btn-naranja {
+            background-color: #dd6b20;
+        }
+        .btn-naranja:hover {
+            background-color: #c05621;
+        }
+        .mensaje {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            display: none;
+            white-space: pre-line;
+        }
+        .mensaje-exito {
+            background-color: #c6f6d5;
+            color: #22543d;
+            border: 1px solid #9ae6b4;
+            display: block;
+        }
+        .mensaje-error {
+            background-color: #fed7d7;
+            color: #742a2a;
+            border: 1px solid #feb2b2;
+            display: block;
+        }
+        pre.consola {
+            background-color: #1a202c;
+            color: #68d391;
+            padding: 12px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            max-height: 180px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Tienda de Papelería ACS</h1>
+    <p class="subtitulo">Demostración Multicapa: Sockets TCP + Base de Datos SQLite + API REST (Flask)</p>
+
+    <div class="division">
+        <h2>1. Área del Cliente (Consultar y Comprar)</h2>
+        <p>Catálogo actual en la base de datos (SQLite <code>papeleria.db</code>):</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                    <th>Stock en BD</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-productos">
+                <tr><td colspan="4">Cargando productos...</td></tr>
+            </tbody>
+        </table>
+
+        <form id="form-compra" onsubmit="realizarCompra(event)">
+            <div class="form-fila">
+                <label for="compra-producto">Producto:</label>
+                <select id="compra-producto" required></select>
+            </div>
+            <div class="form-fila">
+                <label for="compra-cantidad">Cantidad a comprar:</label>
+                <input type="number" id="compra-cantidad" value="1" min="1" required>
+            </div>
+            <div class="form-fila">
+                <label for="compra-cliente">Nombre del Cliente:</label>
+                <input type="text" id="compra-cliente" value="Cliente-Web-01" required>
+            </div>
+            <button type="submit" class="btn-verde">Realizar Compra (Resta del Stock)</button>
+        </form>
+        <div id="msg-compra" class="mensaje"></div>
+    </div>
+
+    <div class="division">
+        <h2>2. Área de Inventario (Reabastecer Producto)</h2>
+        <p>Espacio protegido con <code>X-API-KEY</code> (también disponible en Postman en <code>POST /api/inventario/reabastecer</code>):</p>
+
+        <form id="form-reabastecer" onsubmit="reabastecerInventario(event)">
+            <div class="form-fila">
+                <label for="reabastecer-producto">Producto a reabastecer:</label>
+                <select id="reabastecer-producto" required></select>
+            </div>
+            <div class="form-fila">
+                <label for="reabastecer-cantidad">Cantidad a sumar:</label>
+                <input type="number" id="reabastecer-cantidad" value="10" min="1" required>
+            </div>
+            <div class="form-fila">
+                <label for="reabastecer-key">Clave Admin (API Key):</label>
+                <input type="password" id="reabastecer-key" placeholder="Ingrese clave admin" required> <!-- [Nota 4: Seguridad] Oculta la clave sin quemarla en el HTML -->
+            </div>
+            <button type="submit">Reabastecer Stock (Suma a la BD)</button>
+        </form>
+        <div id="msg-reabastecer" class="mensaje"></div>
+    </div>
+
+    <div class="division">
+        <h2>3. Simulación de Concurrencia (Hilos por Sockets TCP)</h2>
+        <p>Envía 5 compras simultáneas al servidor TCP (<code>127.0.0.1:5000</code>) para verificar atención en paralelo y cero sobreventa:</p>
+
+        <button type="button" class="btn-naranja" onclick="simularConcurrencia()">Lanzar 5 Clientes Simultáneos por Sockets</button>
+
+        <div style="margin-top: 12px;">
+            <pre id="consola-simulacion" class="consola">Presiona el botón (con servidor_hilos.py activo) para ejecutar la simulación...</pre>
+        </div>
+    </div>
+
+    <script>
+        async function cargarCatalogo() {
+            try {
+                const res = await fetch('/api/productos');             // [Nota 3] Consume GET /api/productos
+                const data = await res.json();
+                const tbody = document.getElementById('tabla-productos');
+                const selectCompra = document.getElementById('compra-producto');
+                const selectReab = document.getElementById('reabastecer-producto');
+
+                tbody.innerHTML = '';
+                selectCompra.innerHTML = '';
+                selectReab.innerHTML = '';
+
+                (data.productos || []).forEach(p => {
+                    const tr = document.createElement('tr');
+
+                    const tdCod = document.createElement('td');
+                    const strongCod = document.createElement('strong');
+                    strongCod.textContent = p.codigo;                  // [Nota 4: Seguridad] textContent previene XSS
+                    tdCod.appendChild(strongCod);
+
+                    const tdNom = document.createElement('td');
+                    tdNom.textContent = p.nombre;                      // [Nota 4: Seguridad] Evita inyección HTML
+
+                    const tdPrecio = document.createElement('td');
+                    tdPrecio.textContent = `$${Number(p.precio).toFixed(2)}`;
+
+                    const tdStock = document.createElement('td');
+                    const strongStock = document.createElement('strong');
+                    strongStock.style.color = p.stock > 0 ? '#2b6cb0' : '#c53030';
+                    strongStock.textContent = `${p.stock} unidades`;
+                    tdStock.appendChild(strongStock);
+
+                    tr.append(tdCod, tdNom, tdPrecio, tdStock);
+                    tbody.appendChild(tr);
+
+                    selectCompra.add(new Option(`${p.nombre} (Stock: ${p.stock})`, p.codigo));
+                    selectReab.add(new Option(`${p.nombre} (Stock: ${p.stock})`, p.codigo));
+                });
+            } catch (err) {
+                console.error("Error al cargar productos:", err);
+            }
+        }
+
+        async function realizarCompra(event) {
+            event.preventDefault();
+            const msg = document.getElementById('msg-compra');
+            const payload = {
+                codigo: document.getElementById('compra-producto').value,
+                cantidad: parseInt(document.getElementById('compra-cantidad').value, 10),
+                cliente_id: document.getElementById('compra-cliente').value
+            };
+
+            try {
+                const res = await fetch('/api/comprar', {              // [Nota 3] Consume POST /api/comprar
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok && data.exito) {
+                    msg.className = "mensaje mensaje-exito";
+                    msg.textContent = `✓ ${data.mensaje}\nTotal pagado: $${data.factura.total} | Stock restante en BD: ${data.factura.stock_restante}`;
+                } else {
+                    msg.className = "mensaje mensaje-error";
+                    msg.textContent = `✗ Rechazado: ${data.mensaje}`;
+                }
+                cargarCatalogo();
+            } catch (err) {
+                msg.className = "mensaje mensaje-error";
+                msg.textContent = "Error de conexión con el servidor.";
+            }
+        }
+
+        async function reabastecerInventario(event) {
+            event.preventDefault();
+            const msg = document.getElementById('msg-reabastecer');
+            const apiKey = document.getElementById('reabastecer-key').value;
+            const payload = {
+                codigo: document.getElementById('reabastecer-producto').value,
+                cantidad: parseInt(document.getElementById('reabastecer-cantidad').value, 10)
+            };
+
+            try {
+                const res = await fetch('/api/inventario/reabastecer', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-KEY': apiKey                            // [Nota 4: Seguridad] Envía credencial en cabecera HTTP
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok && data.exito) {
+                    msg.className = "mensaje mensaje-exito";
+                    msg.textContent = `✓ ${data.mensaje}\nSe sumaron ${data.cantidad_agregada} unidades. Nuevo stock: ${data.stock_actual}`;
+                } else {
+                    msg.className = "mensaje mensaje-error";
+                    msg.textContent = `✗ Error (${res.status}): ${data.mensaje}`;
+                }
+                cargarCatalogo();
+            } catch (err) {
+                msg.className = "mensaje mensaje-error";
+                msg.textContent = "Error de conexión con el servidor.";
+            }
+        }
+
+        async function simularConcurrencia() {
+            const consola = document.getElementById('consola-simulacion');
+            consola.textContent = "Disparando 5 clientes simultáneos por sockets TCP (127.0.0.1:5000) para 'LAP-01'...";
+
+            try {
+                const res = await fetch('/api/simular-concurrencia', { method: 'POST' });  // [Nota 4] Prueba end-to-end Web -> Flask -> Sockets -> SQLite
+                const data = await res.json();
+
+                let salida = `=== RESULTADO DE LA SIMULACIÓN CONCURRENTE (${data.canal}) ===\n`;
+                salida += `Producto competido: ${data.producto}\n`;
+                salida += `Clientes en paralelo: ${data.total_clientes}\n`;
+                salida += `Compras exitosas: ${data.compras_exitosas} | Rechazadas/Error: ${data.compras_rechazadas}\n\n`;
+                data.detalles.forEach(d => {
+                    salida += `* [${d.cliente}] (${d.atendido_por}) -> ${d.resultado} (${d.mensaje})\n`;
+                });
+                consola.textContent = salida;
+                cargarCatalogo();
+            } catch (err) {
+                consola.textContent = "Error al ejecutar la simulación.";
+            }
+        }
+
+        cargarCatalogo();
+    </script>
+
+</body>
+</html>
