@@ -19,3 +19,7 @@ env/
 .idea/
 Thumbs.db
 desktop.ini
+
+# Archivos temporales de Microsoft Word
+~$*
+*.tmp
